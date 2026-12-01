@@ -191,6 +191,23 @@ textarea.field { min-height: 170px; resize: vertical; line-height: 1.75; }
 
 </div>
 
+<div id="edit-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;align-items:center;justify-content:center;padding:16px">
+  <div class="card" style="width:100%;max-width:560px;max-height:90vh;overflow:auto;margin:0">
+    <div class="card-title" id="em-title">수업 수정</div>
+    <div class="card-sub">한국어 한 줄, 영어 한 줄을 번갈아 써주세요. 표현 사이에 빈 줄은 있어도 없어도 돼요.</div>
+    <div class="row" style="margin-bottom:10px">
+      <input class="field" id="em-date" placeholder="날짜 (예: 2026-12-01)" style="margin-bottom:0" />
+      <input class="field" id="em-name" placeholder="수업 이름 (선택)" style="margin-bottom:0" />
+    </div>
+    <textarea class="field" id="em-text" style="min-height:260px"></textarea>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="btn btn-dark btn-sm" onclick="saveEditSession()">저장</button>
+      <button class="btn btn-outline btn-sm" onclick="closeEdit()">취소</button>
+      <span class="parse-hint" id="em-hint"></span>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <!-- Firebase SDK -->
@@ -220,6 +237,11 @@ function saveCfgLocal() { localStorage.setItem('der_cfg3', JSON.stringify(cfg));
 // Init student URL
 if (cfg.studentUrl) document.getElementById('student-url').value = cfg.studentUrl;
 else document.getElementById('student-url').value = 'https://happyyuna.github.io/English/student_review.html';
+
+// 항상 한국 현지 날짜(YYYY-MM-DD)
+function todayKST() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
+}
 
 // ── TABS ─────────────────────────────────────────────
 window.switchTab = function(name, el) {
@@ -324,7 +346,7 @@ function renderStudents() {
   list.innerHTML = students.map(s => {
     const total = s.sessions.reduce((a, b) => a + b.expressions.length, 0);
     const chips = s.sessions.map(ss =>
-      `<span class="session-chip">${ss.date}${ss.name?' · '+ss.name:''} · ${ss.expressions.length}개</span>`
+      `<span class="session-chip" style="cursor:pointer" title="눌러서 수정" onclick="openEditSession('${s.id}','${ss.id}')">✏️ ${ss.date}${ss.name?' · '+ss.name:''} · ${ss.expressions.length}개</span>`
     ).join('');
     return `
     <div class="student-card">
@@ -336,6 +358,7 @@ function renderStudents() {
         <div class="student-btns">
           <button class="btn btn-teal btn-sm" onclick="toggleForm('${s.id}')">+ 수업 추가</button>
           <button class="btn btn-outline btn-sm" onclick="genLink('${s.id}')">🔗 링크</button>
+          <button class="btn btn-outline btn-sm" onclick="renameStudent('${s.id}')">✏️ 이름</button>
           <button class="btn btn-red btn-sm" onclick="deleteStudent('${s.id}')">삭제</button>
         </div>
       </div>
@@ -343,7 +366,7 @@ function renderStudents() {
       <div class="add-form" id="form-${s.id}">
         <div class="form-label">새 수업 표현 추가</div>
         <div class="row" style="margin-bottom:10px">
-          <input class="field" id="fd-${s.id}" value="${new Date().toISOString().split('T')[0]}" placeholder="날짜" style="margin-bottom:0" />
+          <input class="field" id="fd-${s.id}" value="${todayKST()}" placeholder="날짜" style="margin-bottom:0" />
           <input class="field" id="fn-${s.id}" placeholder="수업 이름 (선택)" style="margin-bottom:0" />
         </div>
         <textarea class="field" id="ft-${s.id}"
@@ -392,7 +415,7 @@ function parseExprs(text) {
 
 window.saveSession = async function(id) {
   const text = document.getElementById(`ft-${id}`).value.trim();
-  const date = document.getElementById(`fd-${id}`).value || new Date().toISOString().split('T')[0];
+  const date = document.getElementById(`fd-${id}`).value || todayKST();
   const name = document.getElementById(`fn-${id}`).value.trim();
   const exprs = parseExprs(text);
   if (exprs.length === 0) { alert('표현을 인식하지 못했어요.\n한국어 다음 줄에 영어 형식인지 확인해주세요.'); return; }
@@ -436,6 +459,70 @@ function toast(msg) {
   setTimeout(() => t.classList.remove('show'), 2500);
 }
 
+
+
+// ── EDIT ─────────────────────────────────────────────
+let editing = null;
+
+window.renameStudent = async function(id) {
+  const s = students.find(x => x.id === id);
+  const nn = prompt('새 학생 이름을 입력하세요', s.name);
+  if (nn === null) return;
+  const name = nn.trim();
+  if (!name || name === s.name) return;
+  try {
+    await setDoc(doc(db, 'students', id), { name }, { merge: true });
+    s.name = name;
+    renderStudents();
+    toast('이름 수정 완료 ✓');
+  } catch(e) { toast('⚠️ 이름 수정 실패: ' + e.message); }
+}
+
+window.openEditSession = function(sid, ssid) {
+  const s = students.find(x => x.id === sid);
+  const ss = s.sessions.find(x => x.id === ssid);
+  editing = { sid, ssid };
+  document.getElementById('em-title').textContent = s.name + ' · 수업 수정';
+  document.getElementById('em-date').value = ss.date || '';
+  document.getElementById('em-name').value = ss.name || '';
+  document.getElementById('em-text').value = ss.expressions.map(e => e.ko + '\n' + e.en).join('\n\n');
+  document.getElementById('edit-modal').style.display = 'flex';
+}
+
+window.closeEdit = function() {
+  document.getElementById('edit-modal').style.display = 'none';
+  editing = null;
+}
+
+function parsePairs(text) {
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  if (lines.length % 2 !== 0) return null;
+  const out = [];
+  for (let i = 0; i < lines.length; i += 2) out.push({ ko: lines[i], en: lines[i + 1] });
+  return out;
+}
+
+window.saveEditSession = async function() {
+  if (!editing) return;
+  const date = document.getElementById('em-date').value.trim();
+  const name = document.getElementById('em-name').value.trim();
+  const exprs = parsePairs(document.getElementById('em-text').value);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { alert('날짜는 2026-12-01 형식으로 써주세요.'); return; }
+  if (!exprs || exprs.length === 0) { alert('줄 수가 맞지 않아요.\n한국어 한 줄, 영어 한 줄이 짝이 맞는지 확인해주세요.'); return; }
+  const s = students.find(x => x.id === editing.sid);
+  const ss = s.sessions.find(x => x.id === editing.ssid);
+  const updated = { date, name, expressions: exprs };
+  try {
+    await setDoc(doc(db, 'students', s.id, 'sessions', ss.id), updated);
+    Object.assign(ss, updated);
+    sortSessions(s.sessions);
+    closeEdit();
+    renderStudents();
+    toast('☁️ 수업 수정 완료!');
+  } catch(e) {
+    alert('⚠️ 저장에 실패했어요. 내용은 그대로 남아 있으니 다시 눌러주세요.\n' + e.message);
+  }
+}
 
 // ── MIGRATION ─────────────────────────────────────────
 let migData = null;
@@ -486,7 +573,7 @@ window.migCollect = async function() {
   const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), students: result }, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'student_backup_' + new Date().toISOString().split('T')[0] + '.json';
+  a.download = 'student_backup_' + todayKST() + '.json';
   a.click();
   migLog(log + '\n✅ 백업 파일을 내려받았어요. 이 파일은 꼭 보관해 주세요.\n내용이 맞으면 ②를 눌러주세요.');
   document.getElementById('mig-go').disabled = false;
