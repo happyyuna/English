@@ -321,7 +321,21 @@ main { max-width: 600px; margin: 0 auto; padding: 20px 16px 90px; }
   </button>
 </div>
 
-<script>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js';
+import { getFirestore, doc, getDoc, collection, getDocs } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCuSlBI5viX8CqcuYXzN6KAFHPfjNNi95E",
+  authDomain: "daily-english-8f5e1.firebaseapp.com",
+  projectId: "daily-english-8f5e1",
+  storageBucket: "daily-english-8f5e1.firebasestorage.app",
+  messagingSenderId: "1042905810484",
+  appId: "1:1042905810484:web:f389dfc4d172e2f5712c61"
+};
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
 const params = new URLSearchParams(location.search);
 let data = null;
 let curSessIdx = 0;
@@ -332,12 +346,33 @@ let answerWords = [];
 // ── LOAD ─────────────────────────────────────────────
 async function load() {
   try {
+    const fid = params.get('fid');
     const binId = params.get('bin');
     const raw = params.get('data');
-    if (binId) {
-      const res = await fetch('https://api.jsonbin.io/v3/b/' + binId + '/latest');
-      const json = await res.json();
-      data = json.record || json;
+
+    async function fromFirestore(id) {
+      const snap = await getDoc(doc(db, 'students', id));
+      if (!snap.exists()) return null;
+      const d = snap.data();
+      const ss = await getDocs(collection(db, 'students', id, 'sessions'));
+      const list = [];
+      ss.forEach(function(x) { list.push(Object.assign({ id: x.id }, x.data())); });
+      (d.sessions || []).forEach(function(x) { if (!list.find(function(y) { return y.id === x.id; })) list.push(x); });
+      list.sort(function(a, b) { return String(b.date || '').localeCompare(String(a.date || '')) || String(b.id).localeCompare(String(a.id)); });
+      d.sessions = list;
+      return d;
+    }
+
+    if (fid || binId) {
+      // 1순위: Firebase (예전 bin 링크도 같은 ID로 연결됨)
+      try { data = await fromFirestore(fid || binId); } catch (e) { data = null; }
+      if (!data && binId) {
+        // 2순위: 예전 JSONBin (Firebase로 아직 옮기기 전)
+        var res = await fetch('https://api.jsonbin.io/v3/b/' + binId + '/latest');
+        var json = await res.json();
+        data = json.record || json;
+      }
+      if (!data) throw new Error('학생 데이터를 찾을 수 없어요');
     } else if (raw) {
       data = JSON.parse(decodeURIComponent(escape(atob(raw))));
     } else {
@@ -748,6 +783,10 @@ function backSetup() {
   document.getElementById('quiz-setup-wrap').style.display = 'block';
   renderStreak();
 }
+
+// module scripts keep functions private, so expose the ones used by inline onclick handlers
+Object.assign(window, { switchTab, selSess, speak, speakText, playAll, stopAll,
+  startQuiz, addWord, checkAnswer, resetAnswer, nextQ, backSetup, toggleHistory });
 
 window.speechSynthesis.onvoiceschanged = function() { window.speechSynthesis.getVoices(); };
 load();

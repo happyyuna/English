@@ -88,15 +88,12 @@ textarea.field { min-height: 170px; resize: vertical; line-height: 1.75; }
 .link-url { font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; color: var(--text); word-break: break-all; line-height: 1.6; background: var(--surface); border: 1px solid var(--border); padding: 10px 14px; border-radius: 6px; margin-bottom: 10px; }
 .link-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 
-.status-ok { color: var(--green); font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; }
-.status-fail { color: var(--coral); font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; }
-
 .toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(16px); background: var(--text); color: var(--bg); border-radius: 8px; padding: 12px 24px; font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; opacity: 0; transition: all 0.25s; pointer-events: none; z-index: 9999; white-space: nowrap; }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 .empty { text-align: center; padding: 60px 20px; color: var(--muted); }
 .empty-icon { font-size: 3rem; margin-bottom: 12px; }
-
 .info-box { background: var(--teal-light); border: 1.5px solid var(--teal); border-radius: var(--radius); padding: 16px 20px; margin-bottom: 20px; font-size: 0.84rem; line-height: 1.7; }
+.status-ok { color: var(--green); font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; }
 
 @media(max-width:600px) {
   header { padding: 12px 16px; flex-wrap: wrap; }
@@ -113,6 +110,7 @@ textarea.field { min-height: 170px; resize: vertical; line-height: 1.75; }
   <div class="teacher-badge">TEACHER</div>
   <div class="nav-tabs">
     <button class="nav-tab active" onclick="switchTab('students',this)">👤 학생 관리</button>
+    <button class="nav-tab" onclick="switchTab('migrate',this)">📦 데이터 이전</button>
     <button class="nav-tab" onclick="switchTab('settings',this)">⚙️ 설정</button>
   </div>
 </header>
@@ -140,44 +138,54 @@ textarea.field { min-height: 170px; resize: vertical; line-height: 1.75; }
     </div>
   </div>
 
+  <!-- MIGRATE -->
+  <div class="panel" id="panel-migrate">
+    <div class="panel-title">데이터 백업 · 이전</div>
+    <div class="panel-sub">예전 저장소(JSONBin)와 이 컴퓨터에 남은 수업을 합쳐서 Firebase로 옮겨요. 아무것도 지우지 않아요.</div>
+
+    <div class="info-box">
+      ⚠️ <strong>이 컴퓨터, 평소 쓰던 브라우저에서 열어야 해요.</strong><br>
+      JSONBin에 저장이 안 된 최근 수업이 이 브라우저 안에 남아 있을 수 있어서, 같이 합쳐서 가져와요.
+    </div>
+
+    <div class="card">
+      <div class="card-title">1) 학생 목록 (이름 + 예전 bin ID)</div>
+      <div class="card-sub">한 줄에 하나씩, 이름과 bin ID를 공백으로 구분해요.</div>
+      <textarea class="field field-mono" id="mig-list" style="min-height:180px">이상헌 69d313bcaaba882197ca6fb8
+전병찬 69ce468c36566621a8713022
+윤형진 69ce45d436566621a8712cc1
+이금녀 69ce436faaba882197b9ca10
+안다혜 69ce424536566621a8711db3
+박혜원 69ce41ef856a682189f19691
+유호용 69ce407b856a682189f18ed2
+지승환 69ce3fab36566621a8711104</textarea>
+      <button class="btn btn-dark" onclick="migCollect()" style="width:100%;margin-top:4px">① 데이터 모으고 백업 파일 받기</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">2) Firebase로 옮기기</div>
+      <div class="card-sub">①을 먼저 하면 요약이 나타나요. 요약을 확인한 뒤에 눌러주세요. 여러 번 눌러도 중복되지 않아요.</div>
+      <div id="mig-log" style="white-space:pre-wrap;font-family:'IBM Plex Mono',monospace;font-size:0.76rem;margin-bottom:10px"></div>
+      <button class="btn btn-teal" id="mig-go" onclick="migUpload()" style="width:100%" disabled>② Firebase로 옮기기</button>
+    </div>
+  </div>
+
   <!-- SETTINGS -->
   <div class="panel" id="panel-settings">
     <div class="panel-title">설정</div>
-    <div class="panel-sub">JSONBin.io를 사용해서 학생 데이터를 저장해요. 완전 무료예요!</div>
+    <div class="panel-sub">Firebase로 학생 데이터를 안전하게 저장해요.</div>
 
     <div class="info-box">
-      📌 <strong>JSONBin API 키 발급 방법</strong><br>
-      1. <a href="https://jsonbin.io" target="_blank" style="color:var(--teal)">jsonbin.io</a> 접속 → 구글로 가입<br>
-      2. 로그인 후 우측 상단 <strong>API Keys</strong> 클릭<br>
-      3. <strong>X-Master-Key</strong> 복사 → 아래에 붙여넣기<br>
-      ⚠️ 이 키는 여기에만 입력하세요. 카톡이나 채팅에 보내지 마세요!
+      ☁️ <strong>Firebase (Google) 연결됨</strong><br>
+      구글이 운영하는 안정적인 클라우드에 데이터가 저장돼요. 완전 무료예요!
     </div>
 
     <div class="card">
-      <div class="card-title">🔑 JSONBin API 키</div>
-      <input class="field field-mono" id="jb-key" type="password" placeholder="$2a$10$..." />
-
-      <div class="card-title" style="margin-top:20px">🔗 학생 페이지 URL</div>
+      <div class="card-title">🔗 학생 페이지 URL</div>
       <div class="card-sub">GitHub Pages에 올린 student_review.html 주소예요.</div>
       <input class="field field-mono" id="student-url" placeholder="https://happyyuna.github.io/English/student_review.html" />
-
       <button class="btn btn-dark" onclick="saveSettings()" style="width:100%;margin-top:4px">저장</button>
       <div id="save-msg" style="margin-top:10px"></div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">🔄 학생 데이터 복구</div>
-      <div class="card-sub">브라우저 데이터가 지워졌을 때, 학생 이름과 JSONBin ID를 입력하면 복구돼요.</div>
-      <div id="restore-list">
-        <div class="restore-row" style="display:flex;gap:8px;margin-bottom:8px">
-          <input class="field" placeholder="학생 이름" style="margin-bottom:0;flex:1" />
-          <input class="field field-mono" placeholder="bin ID (예: 69ce436f...)" style="margin-bottom:0;flex:2" />
-          <button class="btn btn-outline btn-sm" onclick="removeRestoreRow(this)" style="flex-shrink:0">✕</button>
-        </div>
-      </div>
-      <button class="btn btn-outline btn-sm" onclick="addRestoreRow()" style="margin-bottom:12px;margin-top:4px">+ 학생 추가</button><br>
-      <button class="btn btn-dark" onclick="restoreStudents()" style="width:100%">복구하기</button>
-      <div id="restore-msg" style="margin-top:10px;font-family:'IBM Plex Mono',monospace;font-size:0.78rem;"></div>
     </div>
   </div>
 
@@ -185,87 +193,126 @@ textarea.field { min-height: 170px; resize: vertical; line-height: 1.75; }
 
 <div class="toast" id="toast"></div>
 
-<script>
-let cfg = JSON.parse(localStorage.getItem('der_cfg2') || '{}');
-let students = JSON.parse(localStorage.getItem('der_students2') || '[]');
+<!-- Firebase SDK -->
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js';
+import { getFirestore, doc, getDoc, setDoc, collection, getDocs, deleteDoc, writeBatch } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
 
-function saveCfg() { localStorage.setItem('der_cfg2', JSON.stringify(cfg)); }
-function saveStudents() { localStorage.setItem('der_students2', JSON.stringify(students)); }
+// Firebase config
+const firebaseConfig = {
+  apiKey: "AIzaSyCuSlBI5viX8CqcuYXzN6KAFHPfjNNi95E",
+  authDomain: "daily-english-8f5e1.firebaseapp.com",
+  projectId: "daily-english-8f5e1",
+  storageBucket: "daily-english-8f5e1.firebasestorage.app",
+  messagingSenderId: "1042905810484",
+  appId: "1:1042905810484:web:f389dfc4d172e2f5712c61"
+};
 
-// init
-if (cfg.jbKey) document.getElementById('jb-key').value = cfg.jbKey;
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+// ── STATE ─────────────────────────────────────────────
+let students = [];
+let cfg = JSON.parse(localStorage.getItem('der_cfg3') || '{}');
+
+function saveCfgLocal() { localStorage.setItem('der_cfg3', JSON.stringify(cfg)); }
+
+// Init student URL
 if (cfg.studentUrl) document.getElementById('student-url').value = cfg.studentUrl;
 else document.getElementById('student-url').value = 'https://happyyuna.github.io/English/student_review.html';
 
-function switchTab(name, el) {
+// ── TABS ─────────────────────────────────────────────
+window.switchTab = function(name, el) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
   document.getElementById('panel-' + name).classList.add('active');
   el.classList.add('active');
 }
 
-function saveSettings() {
-  cfg.jbKey = document.getElementById('jb-key').value.trim();
+// ── SETTINGS ─────────────────────────────────────────
+window.saveSettings = function() {
   cfg.studentUrl = document.getElementById('student-url').value.trim();
-  saveCfg();
+  saveCfgLocal();
   document.getElementById('save-msg').innerHTML = '<span class="status-ok">✓ 저장됐어요!</span>';
   setTimeout(() => document.getElementById('save-msg').innerHTML = '', 3000);
   toast('설정 저장 완료 ✓');
 }
 
-// JSONBin API
-async function jbSave(student) {
-  if (!cfg.jbKey) return null;
-  try {
-    const key = cfg.jbKey.trim().replace(/[^\x00-\x7F]/g, '');
-    const payload = { name: student.name, sessions: student.sessions };
-    const headers = new Headers();
-    headers.append('Content-Type', 'application/json');
-    headers.append('X-Master-Key', key);
-
-    if (student.binId) {
-      headers.append('X-Bin-Meta', 'false');
-      const res = await fetch(`https://api.jsonbin.io/v3/b/${student.binId}`, {
-        method: 'PUT',
-        headers,
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      if (data.record || res.ok) { toast('☁️ 클라우드 저장 완료!'); return student.binId; }
-    } else {
-      headers.append('X-Bin-Name', 'DailyEnglish_' + student.name.replace(/[^\x00-\x7F]/g, ''));
-      headers.append('X-Bin-Private', 'false');
-      const res = await fetch('https://api.jsonbin.io/v3/b', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      if (data.metadata?.id) { toast('☁️ 클라우드 저장 완료!'); return data.metadata.id; }
-    }
-  } catch(e) {
-    console.error(e);
-    toast('⚠️ 클라우드 저장 실패 (로컬엔 저장됨)');
-  }
-  return null;
+// ── FIREBASE CRUD ─────────────────────────────────────
+// 구조: students/{id} = {name, createdAt}, students/{id}/sessions/{sessionId} = 수업 1회
+function sortSessions(arr) {
+  arr.sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(b.id).localeCompare(String(a.id)));
+  return arr;
 }
 
-function addStudent() {
+async function loadStudents() {
+  try {
+    const snap = await getDocs(collection(db, 'students'));
+    students = [];
+    for (const d of snap.docs) {
+      const st = { id: d.id, ...d.data() };
+      const ss = await getDocs(collection(db, 'students', d.id, 'sessions'));
+      const list = [];
+      ss.forEach(x => list.push({ id: x.id, ...x.data() }));
+      // 예전 방식(학생 문서 안에 sessions)이 있으면 같이 보여줌
+      (st.sessions || []).forEach(x => { if (!list.find(y => y.id === x.id)) list.push(x); });
+      st.sessions = sortSessions(list);
+      students.push(st);
+    }
+    students.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    renderStudents();
+  } catch(e) {
+    console.error('Load error:', e);
+    toast('데이터 불러오기 실패: ' + e.message);
+  }
+}
+
+async function saveStudent(s) {
+  try {
+    await setDoc(doc(db, 'students', s.id), { name: s.name, createdAt: s.createdAt || Date.now() }, { merge: true });
+    return true;
+  } catch(e) {
+    console.error('Save error:', e);
+    toast('⚠️ 저장 실패: ' + e.message);
+    return false;
+  }
+}
+
+async function saveSessionDoc(s, sess) {
+  try {
+    await setDoc(doc(db, 'students', s.id, 'sessions', sess.id), {
+      date: sess.date, name: sess.name || '', expressions: sess.expressions
+    });
+    return true;
+  } catch(e) {
+    console.error('Save error:', e);
+    return false;
+  }
+}
+
+// ── STUDENTS ─────────────────────────────────────────
+window.addStudent = function() {
   const name = document.getElementById('new-name').value.trim();
   if (!name) return;
-  const s = { id: 'stu_' + Date.now(), name, sessions: [], binId: null };
+  const s = { id: 'stu_' + Date.now(), name, sessions: [], createdAt: Date.now() };
   students.unshift(s);
-  saveStudents();
+  saveStudent(s);
   document.getElementById('new-name').value = '';
   renderStudents();
   toast(`${name} 추가 ✓`);
 }
 
-function deleteStudent(id) {
+window.deleteStudent = async function(id) {
   const s = students.find(s => s.id === id);
-  if (!confirm(`"${s.name}" 학생을 삭제할까요?`)) return;
-  students = students.filter(s => s.id !== id);
-  saveStudents(); renderStudents(); toast('삭제됐어요');
+  if (!confirm(`"${s.name}" 학생과 모든 수업 기록을 삭제할까요?\n(되돌릴 수 없어요)`)) return;
+  if (!confirm('정말 삭제할까요? 백업은 하셨나요?')) return;
+  try {
+    for (const ss of s.sessions) await deleteDoc(doc(db, 'students', id, 'sessions', ss.id));
+    await deleteDoc(doc(db, 'students', id));
+    students = students.filter(x => x.id !== id);
+    renderStudents();
+    toast('삭제됐어요');
+  } catch(e) { toast('삭제 실패'); }
 }
 
 function renderStudents() {
@@ -274,7 +321,6 @@ function renderStudents() {
     list.innerHTML = '<div class="empty"><div class="empty-icon">👤</div>아직 학생이 없어요.<br>위에서 추가해보세요!</div>';
     return;
   }
-
   list.innerHTML = students.map(s => {
     const total = s.sessions.reduce((a, b) => a + b.expressions.length, 0);
     const chips = s.sessions.map(ss =>
@@ -285,7 +331,7 @@ function renderStudents() {
       <div class="student-head">
         <div>
           <div class="student-name">${s.name}</div>
-          <div class="student-meta">수업 ${s.sessions.length}회 · 총 ${total}개 표현${s.binId?' · ☁️ 클라우드 연결됨':''}</div>
+          <div class="student-meta">수업 ${s.sessions.length}회 · 총 ${total}개 표현</div>
         </div>
         <div class="student-btns">
           <button class="btn btn-teal btn-sm" onclick="toggleForm('${s.id}')">+ 수업 추가</button>
@@ -301,7 +347,7 @@ function renderStudents() {
           <input class="field" id="fn-${s.id}" placeholder="수업 이름 (선택)" style="margin-bottom:0" />
         </div>
         <textarea class="field" id="ft-${s.id}"
-          placeholder="저는 날씨에 영향을 많이 받는 사람이에요.&#10;I'm someone who is very affected by the weather.&#10;나는 벼랑끝에 서있는 느낌이야.&#10;I feel like I'm standing on the edge of a cliff."></textarea>
+          placeholder="저는 날씨에 영향을 많이 받는 사람이에요.&#10;I'm someone who is very affected by the weather."></textarea>
         <div style="display:flex;gap:8px;align-items:center">
           <button class="btn btn-dark btn-sm" onclick="saveSession('${s.id}')">저장</button>
           <button class="btn btn-outline btn-sm" onclick="toggleForm('${s.id}')">닫기</button>
@@ -329,7 +375,7 @@ function renderStudents() {
   });
 }
 
-function toggleForm(id) {
+window.toggleForm = function(id) {
   document.getElementById(`form-${id}`).classList.toggle('open');
   document.getElementById(`lb-${id}`).classList.remove('open');
 }
@@ -344,56 +390,39 @@ function parseExprs(text) {
   return out;
 }
 
-async function saveSession(id) {
+window.saveSession = async function(id) {
   const text = document.getElementById(`ft-${id}`).value.trim();
   const date = document.getElementById(`fd-${id}`).value || new Date().toISOString().split('T')[0];
   const name = document.getElementById(`fn-${id}`).value.trim();
   const exprs = parseExprs(text);
   if (exprs.length === 0) { alert('표현을 인식하지 못했어요.\n한국어 다음 줄에 영어 형식인지 확인해주세요.'); return; }
-
   const s = students.find(s => s.id === id);
-  s.sessions.unshift({ id: 'sess_' + Date.now(), date, name, expressions: exprs });
-  saveStudents();
-
-  // Save to JSONBin
-  if (cfg.jbKey) {
-    const binId = await jbSave(s);
-    if (binId) { s.binId = binId; saveStudents(); }
-  }
-
+  const sess = { id: 'sess_' + Date.now(), date, name, expressions: exprs };
+  const ok = await saveSessionDoc(s, sess);
+  if (!ok) { alert('⚠️ 저장에 실패했어요. 입력한 내용은 지우지 않았으니 잠시 뒤 다시 눌러주세요.'); return; }
+  s.sessions.unshift(sess);
+  sortSessions(s.sessions);
   document.getElementById(`form-${id}`).classList.remove('open');
   document.getElementById(`ft-${id}`).value = '';
   renderStudents();
-  toast(`✓ ${exprs.length}개 표현 저장!`);
+  toast(`☁️ ${exprs.length}개 표현 저장 완료!`);
 }
 
-function genLink(id) {
+window.genLink = function(id) {
   const s = students.find(s => s.id === id);
   const base = (cfg.studentUrl || 'student_review.html').replace(/\/$/, '');
-  let url = '';
-
-  if (s.binId) {
-    // Short clean link using bin ID
-    url = `${base}?student=${encodeURIComponent(s.name)}&bin=${s.binId}`;
-  } else {
-    // Fallback: encode data in URL
-    const payload = { name: s.name, sessions: s.sessions };
-    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
-    url = `${base}?data=${encoded}`;
-  }
-
+  const url = `${base}?student=${encodeURIComponent(s.name)}&fid=${s.id}`;
   document.getElementById(`lu-${id}`).textContent = url;
   document.getElementById(`lb-${id}`).classList.add('open');
   document.getElementById(`form-${id}`).classList.remove('open');
-  s._link = url;
 }
 
-function copyLink(id) {
+window.copyLink = function(id) {
   const url = document.getElementById(`lu-${id}`).textContent;
   navigator.clipboard.writeText(url).then(() => toast('링크 복사됨 📋'));
 }
 
-function copyKakao(id) {
+window.copyKakao = function(id) {
   const s = students.find(s => s.id === id);
   const url = document.getElementById(`lu-${id}`).textContent;
   const firstName = s.name.length >= 2 ? s.name.slice(1) : s.name;
@@ -401,70 +430,96 @@ function copyKakao(id) {
   navigator.clipboard.writeText(msg).then(() => toast('카톡 메시지 복사됨 💬'));
 }
 
-function addRestoreRow() {
-  const list = document.getElementById('restore-list');
-  const row = document.createElement('div');
-  row.className = 'restore-row';
-  row.style = 'display:flex;gap:8px;margin-bottom:8px';
-  row.innerHTML = '<input class="field" placeholder="학생 이름" style="margin-bottom:0;flex:1" />' +
-    '<input class="field field-mono" placeholder="bin ID (예: 69ce436f...)" style="margin-bottom:0;flex:2" />' +
-    '<button class="btn btn-outline btn-sm" onclick="removeRestoreRow(this)" style="flex-shrink:0">✕</button>';
-  list.appendChild(row);
-}
-
-function removeRestoreRow(btn) {
-  const rows = document.querySelectorAll('.restore-row');
-  if (rows.length > 1) btn.closest('.restore-row').remove();
-}
-
-async function restoreStudents() {
-  const rows = document.querySelectorAll('.restore-row');
-  const msg = document.getElementById('restore-msg');
-  msg.innerHTML = '<span style="color:var(--muted)">데이터 불러오는 중...</span>';
-
-  let added = 0;
-  for (const row of rows) {
-    const inputs = row.querySelectorAll('input');
-    const name = inputs[0].value.trim();
-    const binId = inputs[1].value.trim();
-    if (!name || !binId) continue;
-
-    const exists = students.find(s => s.binId === binId);
-    if (exists) continue;
-
-    // Load sessions from JSONBin
-    try {
-      const res = await fetch('https://api.jsonbin.io/v3/b/' + binId + '/latest');
-      const json = await res.json();
-      const data = json.record || json;
-      const sessions = data.sessions || [];
-      students.unshift({ id: 'stu_' + Date.now() + Math.random(), name, sessions, binId });
-      added++;
-    } catch(e) {
-      // If fetch fails, add with empty sessions
-      students.unshift({ id: 'stu_' + Date.now() + Math.random(), name, sessions: [], binId });
-      added++;
-    }
-  }
-
-  saveStudents();
-  renderStudents();
-
-  if (added > 0) {
-    msg.innerHTML = '<span style="color:var(--green)">✓ ' + added + '명 복구됐어요!</span>';
-    switchTab('students', document.querySelectorAll('.nav-tab')[0]);
-  } else {
-    msg.innerHTML = '<span style="color:var(--muted)">이미 등록된 학생이에요.</span>';
-  }
-  setTimeout(() => msg.innerHTML = '', 3000);
-}
-
 function toast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg; t.classList.add('show');
   setTimeout(() => t.classList.remove('show'), 2500);
 }
-renderStudents();
+
+
+// ── MIGRATION ─────────────────────────────────────────
+let migData = null;
+function migLog(t) { document.getElementById('mig-log').textContent = t; }
+function hash(str) { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+function sessKey(x) { return 's_' + (x.date || 'nodate') + '_' + hash(JSON.stringify((x.expressions || []).map(e => e.en))); }
+
+function localStudents() {
+  const out = [];
+  for (const k of ['der_students2', 'der_students', 'der_students3']) {
+    try {
+      const v = JSON.parse(localStorage.getItem(k) || 'null');
+      if (!v) continue;
+      (Array.isArray(v) ? v : Object.values(v)).forEach(x => { if (x && x.name && Array.isArray(x.sessions)) out.push(x); });
+    } catch(e) {}
+  }
+  return out;
+}
+
+window.migCollect = async function() {
+  const lines = document.getElementById('mig-list').value.split('\n').map(l => l.trim()).filter(Boolean);
+  const locals = localStudents();
+  const result = [];
+  let log = '';
+  for (const line of lines) {
+    const parts = line.split(/\s+/);
+    const name = parts[0], bin = parts[1];
+    const map = new Map();
+    let fromBin = 0, fromLocal = 0, binOk = true;
+    if (bin) {
+      try {
+        const r = await fetch('https://api.jsonbin.io/v3/b/' + bin + '/latest');
+        const j = await r.json();
+        const rec = j.record || j;
+        (rec.sessions || []).forEach(x => { map.set(sessKey(x), x); fromBin++; });
+      } catch(e) { binOk = false; }
+    }
+    locals.filter(l => l.name === name).forEach(l => l.sessions.forEach(x => {
+      if (!x.expressions) return;
+      if (!map.has(sessKey(x))) { map.set(sessKey(x), x); fromLocal++; }
+    }));
+    const sessions = [...map.entries()].map(([key, x]) => ({ key, date: x.date || '', name: x.name || '', expressions: x.expressions }));
+    result.push({ name, bin, sessions });
+    log += `${name}: 수업 ${sessions.length}회 (JSONBin ${fromBin}회 + 이 컴퓨터에만 있던 ${fromLocal}회)${binOk ? '' : ' ⚠️JSONBin 읽기 실패'}\n`;
+  }
+  migData = result;
+  // 백업 파일 다운로드
+  const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), students: result }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'student_backup_' + new Date().toISOString().split('T')[0] + '.json';
+  a.click();
+  migLog(log + '\n✅ 백업 파일을 내려받았어요. 이 파일은 꼭 보관해 주세요.\n내용이 맞으면 ②를 눌러주세요.');
+  document.getElementById('mig-go').disabled = false;
+}
+
+window.migUpload = async function() {
+  if (!migData) return;
+  if (!confirm('Firebase로 옮길까요? (기존 데이터는 지워지지 않아요)')) return;
+  const btn = document.getElementById('mig-go');
+  btn.disabled = true;
+  let log = '';
+  try {
+    for (const st of migData) {
+      const id = st.bin || ('stu_' + hash(st.name));
+      await setDoc(doc(db, 'students', id), { name: st.name, createdAt: Date.now(), binId: st.bin || '' }, { merge: true });
+      for (let i = 0; i < st.sessions.length; i += 400) {
+        const b = writeBatch(db);
+        st.sessions.slice(i, i + 400).forEach(x => b.set(doc(db, 'students', id, 'sessions', x.key), { date: x.date, name: x.name, expressions: x.expressions }));
+        await b.commit();
+      }
+      log += `✓ ${st.name}: ${st.sessions.length}회 이전 완료\n`;
+      migLog(log);
+    }
+    migLog(log + '\n🎉 모두 끝났어요! 학생 관리 탭에서 확인해 보세요.');
+    await loadStudents();
+  } catch(e) {
+    migLog(log + '\n⚠️ 오류: ' + e.message + '\n(이미 옮긴 부분은 안전해요. 다시 눌러도 중복되지 않아요.)');
+  }
+  btn.disabled = false;
+}
+
+// Load students on start
+loadStudents();
 </script>
 </body>
 </html>
